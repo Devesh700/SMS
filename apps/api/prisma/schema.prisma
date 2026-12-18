@@ -1,0 +1,790 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  SCHOOL_ADMIN
+  PRINCIPAL
+  TEACHER
+  ACCOUNTANT
+  FRONT_DESK
+  STUDENT
+  PARENT
+  AUDITOR
+}
+
+enum StudentStatus {
+  ACTIVE
+  ALUMNI
+  TRANSFERRED
+  DROPPED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  HALF_DAY
+  LEAVE
+}
+
+enum FeeLedgerType {
+  CHARGE
+  PAYMENT
+  DISCOUNT
+  WAIVER
+}
+
+model School {
+  id                String   @id @default(cuid())
+  name              String
+  code              String   @unique
+  timezone          String   @default("Asia/Kolkata")
+  academicYearStart Int      @default(4)
+  gstin             String?
+  gstRegistered     Boolean  @default(false)
+  address           String?
+  city              String?
+  state             String?
+  postalCode        String?
+  phone             String?
+  email             String?
+  website           String?
+  board             String?
+  affiliationNo     String?
+  udiseCode         String?
+  principalName     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  users                 User[]
+  students              Student[]
+  teachers              Teacher[]
+  classSections         ClassSection[]
+  academicYears         AcademicYear[]
+  subjects              Subject[]
+  attendances           Attendance[]
+  feeStructures         FeeStructure[]
+  feeTransactions       FeeTransaction[]
+  expenses              Expense[]
+  payrolls              Payroll[]
+  exams                 Exam[]
+  examResults           ExamResult[]
+  books                 Book[]
+  bookIssues            BookIssue[]
+  enquiries             Enquiry[]
+  auditLogs             AuditLog[]
+  importJobs            ImportJob[]
+  feeLedgers            StudentFeeLedger[]
+  enrollmentHistories   StudentEnrollmentHistory[]
+  teacherQualifications TeacherQualificationHistory[]
+  teacherSalaries       TeacherSalaryHistory[]
+  teacherAssignments   TeacherAssignmentHistory[]
+  classSubjectMappings  ClassSubjectMapping[]
+  feeStructureItems     FeeStructureItem[]
+  feeDiscounts          StudentFeeDiscount[]
+  feeSummaries          StudentFeeSummary[]
+  academicSummaries     StudentAcademicSummary[]
+  reportCards           ReportCard[]
+  receipts              Receipt[]
+  feeHeads              FeeHead[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  schoolId     String
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  email        String
+  passwordHash String
+  role         Role
+  isActive     Boolean  @default(true)
+  refreshToken String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  teacher Teacher?
+
+  @@unique([schoolId, email])
+  @@index([schoolId])
+}
+
+model Student {
+  id                     String        @id @default(cuid())
+  schoolId               String
+  school                 School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  admissionNo            String
+  firstName              String
+  middleName             String?
+  lastName               String
+  dob                    DateTime?
+  gender                 String?
+  bloodGroup             String?
+  nationality            String?
+  religion               String?
+  category               String?
+  aadhaarNumber          String?
+  rollNumber             String?
+  phone                  String?
+  email                  String?
+  address                String?
+  city                   String?
+  state                  String?
+  postalCode             String?
+  classId                String?
+  sectionId              String?
+  classSectionId         String?
+  classSection           ClassSection? @relation("StudentCurrentClassSection", fields: [classSectionId], references: [id], onDelete: SetNull)
+  joiningAcademicYearId  String?
+  joiningAcademicYear    AcademicYear? @relation("StudentJoiningAcademicYear", fields: [joiningAcademicYearId], references: [id], onDelete: SetNull)
+  joiningClassSectionId String?
+  joiningClassSection    ClassSection? @relation("StudentJoiningClassSection", fields: [joiningClassSectionId], references: [id], onDelete: SetNull)
+  guardianName           String?
+  guardianPhone          String?
+  guardianRelation       String?
+  guardianEmail          String?
+  fatherName             String?
+  fatherPhone            String?
+  fatherOccupation       String?
+  motherName             String?
+  motherPhone            String?
+  motherOccupation       String?
+  emergencyContactName   String?
+  emergencyContactPhone  String?
+  emergencyContactRelation String?
+  medicalConditions      String?
+  allergies              String?
+  enrollmentToken        String?       @unique
+  status                 StudentStatus @default(ACTIVE)
+  customFields           Json?
+  importJobId            String?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  attendances         Attendance[]
+  feeTransactions     FeeTransaction[]
+  examResults         ExamResult[]
+  bookIssues          BookIssue[]
+  feeLedgers          StudentFeeLedger[]
+  enrollmentHistories StudentEnrollmentHistory[]
+  feeDiscounts        StudentFeeDiscount[]
+  feeSummary          StudentFeeSummary?
+  academicSummaries   StudentAcademicSummary[]
+  reportCards         ReportCard[]
+  receipts            Receipt[]
+
+  @@unique([schoolId, admissionNo])
+  @@index([schoolId, classSectionId])
+  @@index([schoolId, classId, sectionId])
+  @@index([schoolId, enrollmentToken])
+}
+
+model Teacher {
+  id                       String    @id @default(cuid())
+  schoolId                 String
+  school                   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  userId                   String?   @unique
+  user                     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  employeeId               String?
+  firstName                String
+  middleName               String?
+  lastName                 String
+  phone                    String?
+  email                    String?
+  dob                      DateTime?
+  gender                   String?
+  bloodGroup               String?
+  department               String?
+  designation              String?
+  employmentType           String    @default("FULL_TIME")
+  status                   String    @default("ACTIVE")
+  qualification            String?
+  experienceYears          Int?
+  joinDate                 DateTime?
+  panNumber                String?
+  aadhaarNumber            String?
+  bankName                 String?
+  bankAccountNo            String?
+  ifscCode                 String?
+  address                  String?
+  city                     String?
+  state                    String?
+  postalCode               String?
+  emergencyContactName     String?
+  emergencyContactPhone    String?
+  emergencyContactRelation String?
+  customFields             Json?
+  importJobId              String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  attendances          Attendance[]
+  payrolls             Payroll[]
+  qualifications       TeacherQualificationHistory[]
+  salaryHistories      TeacherSalaryHistory[]
+  assignments          TeacherAssignmentHistory[]
+  classSubjectMappings ClassSubjectMapping[]
+  representedClasses   ClassSection[]                @relation("ClassTeacher")
+
+  @@unique([schoolId, employeeId])
+  @@index([schoolId])
+  @@index([schoolId, department])
+}
+
+model ClassSection {
+  id             String       @id @default(cuid())
+  schoolId       String
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  className      String
+  section        String
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  classTeacherId String?
+  classTeacher   Teacher?     @relation("ClassTeacher", fields: [classTeacherId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  classSubjectMappings ClassSubjectMapping[]
+  students             Student[]             @relation("StudentCurrentClassSection")
+  joiningStudents      Student[]             @relation("StudentJoiningClassSection")
+  feeStructures        FeeStructure[]
+  reportCards          ReportCard[]
+
+  @@unique([schoolId, academicYearId, className, section])
+  @@index([schoolId, academicYearId])
+}
+
+model AcademicYear {
+  id        String   @id @default(cuid())
+  schoolId  String
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  label     String
+  startDate DateTime
+  endDate   DateTime
+  isCurrent Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  classSections        ClassSection[]
+  feeStructures        FeeStructure[]
+  exams                Exam[]
+  feeLedgers           StudentFeeLedger[]
+  enrollmentHistories  StudentEnrollmentHistory[]
+  teacherAssignments   TeacherAssignmentHistory[]
+  classSubjectMappings ClassSubjectMapping[]
+  joiningStudents      Student[]             @relation("StudentJoiningAcademicYear")
+  feeDiscounts         StudentFeeDiscount[]
+  feeSummaries         StudentFeeSummary[]
+  academicSummaries    StudentAcademicSummary[]
+  reportCards          ReportCard[]
+  receipts             Receipt[]
+
+  @@unique([schoolId, label])
+  @@index([schoolId])
+}
+
+model Subject {
+  id          String   @id @default(cuid())
+  schoolId    String
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name        String
+  code        String?
+  type        String   @default("CORE")
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  examResults          ExamResult[]
+  classSubjectMappings ClassSubjectMapping[]
+
+  @@unique([schoolId, name])
+  @@index([schoolId])
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  schoolId  String
+  school    School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId String?
+  student   Student?         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacherId String?
+  teacher   Teacher?         @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  date      DateTime
+  status    AttendanceStatus
+  leaveType String?
+  isLocked  Boolean          @default(false)
+  lockedBy  String?
+  markedBy  String
+  createdAt DateTime         @default(now())
+
+  @@unique([schoolId, studentId, date])
+  @@index([schoolId, teacherId, date])
+  @@index([schoolId, date])
+}
+
+model FeeHead {
+  id                String   @id @default(cuid())
+  schoolId          String
+  school            School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name              String
+  code              String
+  category          String   @default("ACADEMIC")
+  frequency         String   @default("ANNUAL")
+  isRefundable      Boolean  @default(false)
+  taxable           Boolean  @default(false)
+  gstRate           Decimal? @db.Decimal(5, 2)
+  ledgerAccountCode String?
+  dueDateRule       String?
+  lateFinePerDay    Decimal? @db.Decimal(7, 2)
+  description       String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([schoolId, code])
+  @@index([schoolId, category])
+}
+
+model FeeStructure {
+  id             String        @id @default(cuid())
+  schoolId       String
+  school         School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classId        String?
+  classSectionId String?
+  classSection   ClassSection? @relation(fields: [classSectionId], references: [id], onDelete: SetNull)
+  feeHead        String
+  amount         Decimal       @db.Decimal(12, 2)
+  academicYearId String
+  academicYear   AcademicYear  @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  items FeeStructureItem[]
+
+  @@index([schoolId, academicYearId, classSectionId])
+}
+
+model FeeStructureItem {
+  id             String       @id @default(cuid())
+  schoolId       String
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  feeStructureId String
+  feeStructure   FeeStructure @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
+  feeHead        String
+  amount         Decimal      @db.Decimal(12, 2)
+  term           String?
+  dueDate        DateTime?
+  taxable        Boolean      @default(false)
+  gstRate        Decimal?     @db.Decimal(5, 2)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([schoolId, feeStructureId])
+}
+
+model StudentFeeDiscount {
+  id             String       @id @default(cuid())
+  schoolId       String
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  feeHead        String
+  discountType   String
+  value          Decimal      @db.Decimal(12, 2)
+  reason         String?
+  approvedBy     String?
+  effectiveFrom  DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+
+  @@index([schoolId, studentId, academicYearId])
+}
+
+model StudentFeeSummary {
+  id              String       @id @default(cuid())
+  schoolId        String
+  school          School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId       String       @unique
+  student         Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYearId  String
+  academicYear    AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  totalCharged    Decimal      @default(0) @db.Decimal(12, 2)
+  totalPaid       Decimal      @default(0) @db.Decimal(12, 2)
+  totalDiscount   Decimal      @default(0) @db.Decimal(12, 2)
+  balanceDue      Decimal      @default(0) @db.Decimal(12, 2)
+  lastRefreshedAt DateTime     @updatedAt
+
+  @@unique([schoolId, studentId, academicYearId])
+}
+
+model StudentAcademicSummary {
+  id                 String       @id @default(cuid())
+  schoolId           String
+  school             School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId          String
+  student            Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYearId     String
+  academicYear       AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  examId             String?
+  term               String?
+  totalMarksObtained Decimal      @default(0) @db.Decimal(7, 2)
+  totalMaxMarks      Decimal      @default(0) @db.Decimal(7, 2)
+  percentage         Decimal      @default(0) @db.Decimal(5, 2)
+  rank               Int?
+  grade              String?
+  updatedAt          DateTime     @updatedAt
+
+  @@unique([schoolId, studentId, academicYearId, examId, term])
+}
+
+model FeeTransaction {
+  id        String   @id @default(cuid())
+  schoolId  String
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  amount    Decimal  @db.Decimal(12, 2)
+  mode      String
+  receiptNo String
+  paidAt    DateTime @default(now())
+  status    String
+
+  @@unique([schoolId, receiptNo])
+  @@index([schoolId, studentId])
+}
+
+model Receipt {
+  id              String        @id @default(cuid())
+  schoolId        String
+  school          School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  invoiceNumber   String
+  studentId       String
+  student         Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYearId  String?
+  academicYear    AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  issuedAt        DateTime      @default(now())
+  lineItems       Json
+  subtotal        Decimal       @db.Decimal(12, 2)
+  totalTax        Decimal       @db.Decimal(12, 2)
+  grandTotal      Decimal       @db.Decimal(12, 2)
+  mode            String
+  status          String        @default("ISSUED")
+  cancelledReason String?
+  feeLedgerIds    Json?
+  createdAt       DateTime      @default(now())
+
+  @@unique([schoolId, invoiceNumber])
+  @@index([schoolId, studentId])
+}
+
+model StudentFeeLedger {
+  id             String        @id @default(cuid())
+  schoolId       String
+  school         School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   AcademicYear  @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  term           String?
+  feeHead        String
+  amount         Decimal       @db.Decimal(12, 2)
+  type           FeeLedgerType
+  entryDate      DateTime      @default(now())
+  receiptNo      String?
+  notes          String?
+  createdAt      DateTime      @default(now())
+
+  @@index([schoolId, studentId, academicYearId])
+}
+
+model StudentEnrollmentHistory {
+  id             String        @id @default(cuid())
+  schoolId       String
+  school         School        @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   AcademicYear  @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  className      String
+  section        String
+  status         StudentStatus @default(ACTIVE)
+  promotedAt     DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@unique([schoolId, studentId, academicYearId])
+  @@index([schoolId, studentId])
+}
+
+model TeacherQualificationHistory {
+  id           String   @id @default(cuid())
+  schoolId     String
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacherId    String
+  teacher      Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  degree       String
+  institution  String?
+  yearObtained Int?
+  addedOn      DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([schoolId, teacherId])
+}
+
+model TeacherSalaryHistory {
+  id            String   @id @default(cuid())
+  schoolId      String
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacherId     String
+  teacher       Teacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  effectiveFrom DateTime
+  basic         Decimal  @db.Decimal(12, 2)
+  allowances    Json
+  deductions    Json
+  netSalary     Decimal  @db.Decimal(12, 2)
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  @@index([schoolId, teacherId, effectiveFrom])
+}
+
+model TeacherAssignmentHistory {
+  id             String       @id @default(cuid())
+  schoolId       String
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacherId      String
+  teacher        Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  className      String
+  section        String
+  subjectName    String
+  createdAt      DateTime     @default(now())
+
+  @@index([schoolId, teacherId, academicYearId])
+}
+
+model ClassSubjectMapping {
+  id             String       @id @default(cuid())
+  schoolId       String
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  classId        String
+  classSection   ClassSection @relation(fields: [classId], references: [id], onDelete: Cascade)
+  subjectId      String
+  subject        Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacherId      String?
+  teacher        Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([schoolId, academicYearId, classId, subjectId])
+  @@index([schoolId, academicYearId])
+}
+
+model Expense {
+  id            String   @id @default(cuid())
+  schoolId      String
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  category      String
+  vendor        String?
+  description   String?
+  invoiceNumber String?
+  paymentMode   String?
+  amount        Decimal  @db.Decimal(12, 2)
+  approvedBy    String?
+  status        String
+  incurredAt    DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([schoolId, category])
+}
+
+model Payroll {
+  id                   String    @id @default(cuid())
+  schoolId             String
+  school               School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacherId            String
+  teacher              Teacher   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  month                Int
+  year                 Int
+  voucherNumber        String?
+  totalWorkingDays     Int       @default(26)
+  presentDays          Decimal   @default(26) @db.Decimal(4, 1)
+  paidLeaveDays        Decimal   @default(0) @db.Decimal(4, 1)
+  unpaidAbsentDays     Decimal   @default(0) @db.Decimal(4, 1)
+  basic                Decimal   @db.Decimal(12, 2)
+  allowances           Json
+  grossPay             Decimal   @default(0) @db.Decimal(12, 2)
+  deductions           Json
+  unpaidLeaveDeduction Decimal   @default(0) @db.Decimal(12, 2)
+  taxDeduction         Decimal   @default(0) @db.Decimal(12, 2)
+  pfDeduction          Decimal   @default(0) @db.Decimal(12, 2)
+  netPay               Decimal   @db.Decimal(12, 2)
+  status               String
+  gstInvoiceNumber     String?
+  gstAmount            Decimal?  @db.Decimal(10, 2)
+  invoiceDate          DateTime? @default(now())
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([schoolId, teacherId, month, year])
+  @@index([schoolId, voucherNumber])
+}
+
+model Exam {
+  id             String       @id @default(cuid())
+  schoolId       String
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name           String
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  term           String?
+  examType       String       @default("OTHER")
+  weightage      Decimal?     @db.Decimal(5, 2)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  examResults ExamResult[]
+
+  @@index([schoolId, academicYearId])
+}
+
+model ExamResult {
+  id            String   @id @default(cuid())
+  schoolId      String
+  school        School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  examId        String
+  exam          Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId     String
+  subject       Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  marksObtained Decimal  @db.Decimal(5, 2)
+  maxMarks      Decimal  @db.Decimal(5, 2)
+  grade         String?
+  createdAt     DateTime @default(now())
+
+  @@index([schoolId, examId, studentId])
+}
+
+model ReportCard {
+  id             String       @id @default(cuid())
+  schoolId       String
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYearId String
+  academicYear   AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  term           String
+  classSectionId String
+  classSection   ClassSection @relation(fields: [classSectionId], references: [id], onDelete: Cascade)
+  subjectResults Json
+  totalMarks     Decimal      @db.Decimal(7, 2)
+  percentage     Decimal      @db.Decimal(5, 2)
+  overallGrade   String?
+  rank           Int?
+  remarks        String?
+  generatedAt    DateTime     @default(now())
+  generatedBy    String
+  pdfUrl         String?
+
+  @@unique([schoolId, studentId, academicYearId, term])
+}
+
+model Book {
+  id              String      @id @default(cuid())
+  schoolId        String
+  school          School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  title           String
+  author          String?
+  isbn            String?
+  category        String?
+  publisher       String?
+  shelfLocation   String?
+  totalCopies     Int
+  availableCopies Int
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  bookIssues      BookIssue[]
+
+  @@index([schoolId])
+}
+
+model BookIssue {
+  id         String    @id @default(cuid())
+  schoolId   String
+  school     School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  bookId     String
+  book       Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  issuedAt   DateTime  @default(now())
+  dueAt      DateTime
+  returnedAt DateTime?
+  fine       Decimal?  @db.Decimal(10, 2)
+
+  @@index([schoolId, studentId])
+}
+
+model Enquiry {
+  id                 String    @id @default(cuid())
+  schoolId           String
+  school             School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name               String
+  parentName         String?
+  phone              String
+  email              String?
+  gradeApplying      String?
+  source             String?
+  notes              String?
+  status             String
+  followUpAt         DateTime?
+  convertedStudentId String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([schoolId, status])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  schoolId  String?
+  school    School?  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  actorId   String
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([schoolId, entity, createdAt])
+}
+
+model ImportJob {
+  id             String   @id @default(cuid())
+  schoolId       String
+  school         School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  module         String
+  fileUrl        String
+  status         String
+  mapping        Json?
+  totalRows      Int?
+  successRows    Int?
+  failedRows     Int?
+  errorReportUrl String?
+  createdBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([schoolId, module])
+}

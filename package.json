@@ -1,18 +1,23 @@
 {
-  "name": "school-saas",
+  "name": "school-erp",
   "version": "1.0.0",
-  "description": "Enterprise-grade School Management SaaS Platform",
   "private": true,
-  "workspaces": ["frontend", "backend"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "dev:frontend": "npm run dev --workspace=frontend",
-    "dev:backend": "npm run dev --workspace=backend",
-    "build": "npm run build --workspace=frontend && npm run build --workspace=backend",
-    "docker:up": "docker-compose up -d",
-    "docker:down": "docker-compose down"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "prisma:generate": "npm --prefix apps/api run prisma:generate",
+    "prisma:migrate": "npm --prefix apps/api run prisma:migrate",
+    "build:backend:all": "npm --prefix packages/config run build && npm --prefix packages/config run build && npm --prefix apps/api run build"
   },
   "devDependencies": {
-    "concurrently": "^8.2.0"
-  }
+    "turbo": "^2.4.0",
+    "typescript": "^5.3.3"
+  },
+  "packageManager": "npm@10.5.0"
 }
